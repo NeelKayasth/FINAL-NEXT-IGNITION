@@ -30,6 +30,7 @@ import {
   Zap,
 } from 'lucide-react-native';
 import { Button } from '@/components/Button';
+import { useResponsive } from '@/hooks/useResponsive';
 
 const DOCUMENT_TEMPLATES = [
   {
@@ -73,6 +74,7 @@ const RECENT_DOCUMENTS = [
 ];
 
 export default function DocumentsScreen() {
+  const { isMobile } = useResponsive();
   const [searchQuery, setSearchQuery] = useState('');
 
   const handleGenerate = (templateId: string) => {
@@ -140,7 +142,7 @@ export default function DocumentsScreen() {
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Document Templates</Text>
-          <View style={styles.templatesGrid}>
+          <View style={[styles.templatesGrid, isMobile && styles.templatesGridMobile]}>
             {DOCUMENT_TEMPLATES.map((template) => {
               const IconComponent = template.icon;
               return (
@@ -322,6 +324,10 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: SPACING.md,
   },
+  templatesGridMobile: {
+    flexDirection: 'column',
+    gap: SPACING.md,
+  },
   templateCard: {
     width: '48%',
     padding: SPACING.lg,
@@ -331,6 +337,9 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     ...SHADOWS.sm,
     gap: SPACING.sm,
+  },
+  templateCardMobile: {
+    width: '100%',
   },
   templateIcon: {
     width: 48,

@@ -116,7 +116,7 @@ export function ProfileMenu({ visible, onClose }: ProfileMenuProps) {
       animationType="fade"
       onRequestClose={onClose}>
       <TouchableOpacity
-        style={styles.overlay}
+        style={[styles.overlay, isMobile && styles.overlayMobile]}
         activeOpacity={1}
         onPress={onClose}
         accessibilityLabel="Close menu">
@@ -169,6 +169,11 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     padding: SPACING.md,
   },
+  overlayMobile: {
+    alignItems: 'center',
+    padding: 0,
+    paddingBottom: SPACING.md,
+  },
   menu: {
     width: 320,
     backgroundColor: COLORS.surface,
@@ -178,7 +183,10 @@ const styles = StyleSheet.create({
   },
   menuMobile: {
     width: '100%',
-    maxWidth: 320,
+    maxWidth: '100%',
+    borderRadius: BORDER_RADIUS.xl,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
   },
   menuHeader: {
     flexDirection: 'row',

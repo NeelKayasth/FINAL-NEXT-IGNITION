@@ -42,10 +42,12 @@ import { useMentorshipRequests, MentorshipRequest } from '@/hooks/useMentorshipR
 import { getOrCreateDirectConversation } from '@/hooks/useChat';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
+import { useResponsive } from '@/hooks/useResponsive';
 
 export default function MentorshipScreen() {
   const params = useLocalSearchParams();
   const { user } = useAuth();
+  const { isMobile } = useResponsive();
   const [activeTab, setActiveTab] = useState<'experts' | 'sessions' | 'reviews'>('experts');
   const [userRole, setUserRole] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -214,9 +216,6 @@ export default function MentorshipScreen() {
         }>
         <LinearGradient colors={GRADIENTS.navy} style={styles.heroCard}>
           <View style={styles.heroHeader}>
-            <View style={styles.heroIcon}>
-              <Award size={28} color={COLORS.accent} strokeWidth={2} />
-            </View>
             <View style={styles.heroText}>
               <Text style={styles.heroTitle}>Mentorship & Networking</Text>
               <Text style={styles.heroSubtitle}>
@@ -295,12 +294,14 @@ export default function MentorshipScreen() {
               <View style={styles.expertsList}>
                 {experts.map((expert) => (
                   <View key={expert.id} style={styles.expertCard}>
-                    <View style={styles.expertHeader}>
+                    <View style={[styles.expertHeader, isMobile && styles.expertHeaderMobile]}>
+                      {!isMobile && (
                       <View style={styles.expertIcon}>
                         <Award size={24} color={COLORS.primary} strokeWidth={2} />
                       </View>
+                      )}
                       <View style={styles.expertInfo}>
-                        <View style={styles.expertNameRow}>
+                        <View style={[styles.expertNameRow, isMobile && styles.expertNameRowMobile]}>
                           <Text style={styles.expertName}>{expert.name}</Text>
                           {expert.available && (
                             <View style={styles.availableBadge}>
@@ -310,7 +311,7 @@ export default function MentorshipScreen() {
                           )}
                         </View>
                         <Text style={styles.expertExpertise}>{expert.expertise}</Text>
-                        <View style={styles.expertMeta}>
+                        <View style={[styles.expertMeta, isMobile && styles.expertMetaMobile]}>
                           {expert.rating > 0 && (
                             <View style={styles.expertRating}>
                               <Star size={14} color={COLORS.warning} fill={COLORS.warning} strokeWidth={2} />
@@ -323,7 +324,7 @@ export default function MentorshipScreen() {
                         </View>
                       </View>
                     </View>
-                    <View style={styles.expertActions}>
+                    <View style={[styles.expertActions, isMobile && styles.expertActionsMobile]}>
                       <TouchableOpacity
                         style={[styles.messageButton, chatLoading[expert.id] && styles.messageButtonLoading]}
                         onPress={async () => {
@@ -365,17 +366,17 @@ export default function MentorshipScreen() {
                         {chatLoading[expert.id] ? (
                           <ActivityIndicator size="small" color={COLORS.primary} />
                         ) : (
-                          <MessageSquare size={18} color={COLORS.primary} strokeWidth={2} />
+                          !isMobile && <MessageSquare size={18} color={COLORS.primary} strokeWidth={2} />
                         )}
                         <Text style={styles.messageButtonText}>
                           {chatLoading[expert.id] ? 'Opening...' : 'Message'}
                         </Text>
                       </TouchableOpacity>
                       <TouchableOpacity
-                        style={styles.requestButton}
+                        style={[styles.requestButton, isMobile && styles.requestButtonMobile]}
                         onPress={() => router.push(`/(tabs)/request-mentorship?expertId=${expert.id}`)}
                         activeOpacity={0.7}>
-                        <Send size={18} color={COLORS.background} strokeWidth={2} />
+                        {!isMobile && <Send size={18} color={COLORS.background} strokeWidth={2} />}
                         <Text style={styles.requestButtonText}>Request Session</Text>
                       </TouchableOpacity>
                     </View>
@@ -732,7 +733,9 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: SPACING.lg,
+    paddingBottom: SPACING.xxl,
     gap: SPACING.xl,
+    width: '100%',
   },
   heroCard: {
     borderRadius: BORDER_RADIUS.xl,
@@ -796,6 +799,7 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: SPACING.md,
+    width: '100%',
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -813,6 +817,7 @@ const styles = StyleSheet.create({
   },
   expertsList: {
     gap: SPACING.md,
+    width: '100%',
   },
   expertCard: {
     padding: SPACING.lg,
@@ -822,11 +827,18 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     ...SHADOWS.sm,
     gap: SPACING.md,
+    width: '100%',
   },
   expertHeader: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: SPACING.md,
+    width: '100%',
+  },
+  expertHeaderMobile: {
+    flexDirection: 'column',
+    gap: SPACING.sm,
+    width: '100%',
   },
   expertIcon: {
     width: 56,
@@ -835,21 +847,32 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primaryLight,
     justifyContent: 'center',
     alignItems: 'center',
+    flexShrink: 0,
   },
   expertInfo: {
     flex: 1,
     gap: SPACING.xs / 2,
+    minWidth: 0,
+    width: '100%',
   },
   expertNameRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.sm,
     flexWrap: 'wrap',
+    width: '100%',
+  },
+  expertNameRowMobile: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: SPACING.xs,
+    width: '100%',
   },
   expertName: {
     ...TYPOGRAPHY.title,
     fontFamily: FONT_FAMILY.displayMedium,
     color: COLORS.text,
+    flexShrink: 1,
   },
   availableBadge: {
     flexDirection: 'row',
@@ -875,12 +898,20 @@ const styles = StyleSheet.create({
   expertExpertise: {
     ...TYPOGRAPHY.body,
     color: COLORS.textSecondary,
+    width: '100%',
   },
   expertMeta: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.sm,
     flexWrap: 'wrap',
+    width: '100%',
+  },
+  expertMetaMobile: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: SPACING.xs,
+    width: '100%',
   },
   expertRating: {
     flexDirection: 'row',
@@ -895,6 +926,7 @@ const styles = StyleSheet.create({
   expertMetaText: {
     ...TYPOGRAPHY.caption,
     color: COLORS.textSecondary,
+    flexShrink: 1,
   },
   messageButtonLoading: {
     opacity: 0.6,
@@ -905,6 +937,12 @@ const styles = StyleSheet.create({
     paddingTop: SPACING.sm,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
+    width: '100%',
+  },
+  expertActionsMobile: {
+    flexDirection: 'column',
+    gap: SPACING.sm,
+    width: '100%',
   },
   messageButton: {
     flex: 1,
@@ -917,6 +955,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.primary,
     borderRadius: BORDER_RADIUS.md,
+  },
+  messageButtonMobile: {
+    width: '100%',
+    flex: 0,
   },
   messageButtonText: {
     ...TYPOGRAPHY.bodyStrong,
@@ -932,6 +974,10 @@ const styles = StyleSheet.create({
     paddingVertical: SPACING.md,
     backgroundColor: COLORS.primary,
     borderRadius: BORDER_RADIUS.md,
+  },
+  requestButtonMobile: {
+    width: '100%',
+    flex: 0,
   },
   requestButtonText: {
     ...TYPOGRAPHY.bodyStrong,

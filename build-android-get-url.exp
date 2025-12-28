@@ -1,0 +1,51 @@
+#!/usr/bin/expect -f
+
+set timeout 1200
+log_file /tmp/eas-build-output.log
+
+spawn eas build --platform android --profile production
+
+expect {
+    "Generate a new Android Keystore?" {
+        send "yes\r"
+        exp_continue
+    }
+    "Would you like to generate a new one?" {
+        send "yes\r"
+        exp_continue
+    }
+    "Build finished" {
+        puts "\n✅ Build finished!"
+        exp_continue
+    }
+    "Android app:" {
+        expect -re "https://.*\\.apk" {
+            set apk_url $expect_out(0,string)
+            puts "\n\n📱 APK URL: $apk_url\n"
+            exp_continue
+        }
+    }
+    "https://expo.dev/artifacts" {
+        puts "\n\n📱 APK URL: $expect_out(buffer)\n"
+        exp_continue
+    }
+    "Install and run" {
+        send "n\r"
+        exp_continue
+    }
+    eof {
+        puts "\n✅ Process completed"
+    }
+}
+
+wait
+
+# Extract APK URL from log
+set log_file [open /tmp/eas-build-output.log r]
+set content [read $log_file]
+close $log_file
+
+if {[regexp {https://expo\.dev/artifacts/[^\s]+\.apk} $content match]} {
+    puts "\n\n🎯 Found APK URL: $match\n"
+}
+

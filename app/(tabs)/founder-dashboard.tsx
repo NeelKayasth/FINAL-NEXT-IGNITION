@@ -41,6 +41,7 @@ import { supabase } from '@/lib/supabase';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useProfileStats } from '@/hooks/useProfileStats';
 import { useMentorshipRequests } from '@/hooks/useMentorshipRequests';
+import { useResponsive } from '@/hooks/useResponsive';
 import { Alert } from 'react-native';
 
 const QUICK_ACTIONS = [
@@ -79,6 +80,7 @@ export default function FounderDashboard() {
   const { permissions, currentPlan, loading: subLoading } = useSubscription();
   const { stats, loading: statsLoading, refresh: refreshStats } = useProfileStats();
   const { upcomingSessions } = useMentorshipRequests();
+  const { isMobile } = useResponsive();
   
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -187,14 +189,33 @@ export default function FounderDashboard() {
               <Building2 size={28} color={COLORS.background} strokeWidth={2} />
             </View>
             <View style={styles.heroText}>
-              <Text style={styles.heroTitle}>Welcome back, {profile?.full_name || 'Founder'}</Text>
+              <Text style={styles.heroTitle}>
+                Welcome back, {profile?.full_name || 'Founder'}
+              </Text>
               <Text style={styles.heroSubtitle}>
                 {startup?.name || profile?.venture_name || 'Your Startup'} •{' '}
                 {startup?.stage || profile?.venture_stage || 'Early Stage'}
               </Text>
             </View>
           </View>
-          <View style={styles.statsRow}>
+          <View style={[styles.statsRow, isMobile && styles.statsRowMobile]}>
+            {isMobile ? (
+              <>
+                <View style={[styles.statCard, styles.statCardMobile]}>
+                  <Text style={styles.statLabelMobile}>Connections</Text>
+                  <Text style={styles.statValueMobile}>{stats.totalConnections || 0}</Text>
+                </View>
+                <View style={[styles.statCard, styles.statCardMobile]}>
+                  <Text style={styles.statLabelMobile}>Active Chats</Text>
+                  <Text style={styles.statValueMobile}>{stats.totalChats || 0}</Text>
+                </View>
+                <View style={[styles.statCard, styles.statCardMobile]}>
+                  <Text style={styles.statLabelMobile}>Investor Views</Text>
+                  <Text style={styles.statValueMobile}>{stats.profileViews || 0}</Text>
+                </View>
+              </>
+            ) : (
+              <>
             <View style={styles.statCard}>
               <Text style={styles.statValue}>{stats.totalConnections || 0}</Text>
               <Text style={styles.statLabel}>Connections</Text>
@@ -207,9 +228,12 @@ export default function FounderDashboard() {
               <Text style={styles.statValue}>{stats.profileViews || 0}</Text>
               <Text style={styles.statLabel}>Investor Views</Text>
             </View>
+              </>
+            )}
           </View>
         </LinearGradient>
 
+        {!isMobile && (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Quick Actions</Text>
           <View style={styles.actionsGrid}>
@@ -231,7 +255,9 @@ export default function FounderDashboard() {
             })}
           </View>
         </View>
+        )}
 
+        {!isMobile && (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Main Features</Text>
           <View style={styles.featuresGrid}>
@@ -285,6 +311,7 @@ export default function FounderDashboard() {
             </TouchableOpacity>
           </View>
         </View>
+        )}
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Pending Tasks</Text>
@@ -386,12 +413,14 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: SPACING.lg,
+    paddingTop: SPACING.xl,
     paddingBottom: SPACING.xxl,
     gap: SPACING.xl,
   },
   heroCard: {
     borderRadius: BORDER_RADIUS.xl,
     padding: SPACING.xl,
+    paddingTop: SPACING.xl + SPACING.md,
     ...SHADOWS.md,
     gap: SPACING.lg,
   },
@@ -399,6 +428,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.md,
+    marginTop: SPACING.sm,
   },
   heroIcon: {
     width: 64,
@@ -410,39 +440,71 @@ const styles = StyleSheet.create({
   },
   heroText: {
     flex: 1,
+    minWidth: 0,
   },
   heroTitle: {
     fontFamily: FONT_FAMILY.displayBold,
     fontSize: FONT_SIZES.xxl,
     color: COLORS.background,
     marginBottom: SPACING.xs / 2,
+    flexWrap: 'wrap',
   },
   heroSubtitle: {
     ...TYPOGRAPHY.body,
     color: 'rgba(255,255,255,0.85)',
+    flexWrap: 'wrap',
   },
   statsRow: {
     flexDirection: 'row',
     gap: SPACING.md,
   },
+  statsRowMobile: {
+    flexDirection: 'column',
+    gap: SPACING.sm,
+  },
   statCard: {
     flex: 1,
+    minWidth: 0,
     backgroundColor: 'rgba(255,255,255,0.12)',
     padding: SPACING.md,
     borderRadius: BORDER_RADIUS.md,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statCardMobile: {
+    flex: 0,
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.lg,
   },
   statValue: {
     fontFamily: FONT_FAMILY.displayMedium,
     fontSize: FONT_SIZES.xl,
     color: COLORS.background,
     marginBottom: SPACING.xs / 2,
+    textAlign: 'center',
+  },
+  statValueMobile: {
+    fontFamily: FONT_FAMILY.displayBold,
+    fontSize: FONT_SIZES.lg,
+    color: COLORS.background,
+    textAlign: 'right',
   },
   statLabel: {
     ...TYPOGRAPHY.caption,
     color: 'rgba(255,255,255,0.75)',
+    textAlign: 'center',
+  },
+  statLabelMobile: {
+    ...TYPOGRAPHY.body,
+    color: 'rgba(255,255,255,0.9)',
+    fontFamily: FONT_FAMILY.bodyMedium,
+    flex: 1,
   },
   section: {
     gap: SPACING.md,

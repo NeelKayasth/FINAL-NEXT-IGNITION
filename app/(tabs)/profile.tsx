@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useProfileStats } from '@/hooks/useProfileStats';
+import { useResponsive } from '@/hooks/useResponsive';
 import { Button } from '@/components/Button';
 import { ProfileMenu } from '@/components/ProfileMenu';
 import {
@@ -26,6 +27,7 @@ export default function ProfileScreen() {
   const { signOut, profile } = useAuth();
   const { currentPlan, subscription, loading: subLoading } = useSubscription();
   const { stats, loading: statsLoading, refresh } = useProfileStats();
+  const { isMobile } = useResponsive();
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
@@ -228,24 +230,64 @@ export default function ProfileScreen() {
 
         {/* Stats Card */}
         {stats && (
-          <View style={styles.statsCard}>
-            <View style={styles.statItem}>
-              <Users size={20} color={COLORS.primary} />
-              <Text style={styles.statValue}>{stats.totalConnections || 0}</Text>
-              <Text style={styles.statLabel}>Connections</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statItem}>
-              <MessageSquare size={20} color={COLORS.primary} />
-              <Text style={styles.statValue}>{stats.totalChats || 0}</Text>
-              <Text style={styles.statLabel}>Chats</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statItem}>
-              <TrendingUp size={20} color={COLORS.primary} />
-              <Text style={styles.statValue}>{stats.profileViews || 0}</Text>
-              <Text style={styles.statLabel}>Views</Text>
-            </View>
+          <View style={[styles.statsCard, isMobile && styles.statsCardMobile]}>
+            {isMobile ? (
+              <>
+                <View style={[styles.statItem, styles.statItemMobile]}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.sm }}>
+                    <Users size={20} color={COLORS.primary} />
+                    <Text style={styles.statLabelMobile}>Connections</Text>
+                  </View>
+                  <Text style={styles.statValueMobile}>{stats.totalConnections || 0}</Text>
+                </View>
+                <View style={[styles.statItem, styles.statItemMobile]}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.sm }}>
+                    <MessageSquare size={20} color={COLORS.primary} />
+                    <Text style={styles.statLabelMobile}>Chats</Text>
+                  </View>
+                  <Text style={styles.statValueMobile}>{stats.totalChats || 0}</Text>
+                </View>
+                <View style={[styles.statItem, styles.statItemMobile, styles.statItemMobileLast]}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.sm }}>
+                    <TrendingUp size={20} color={COLORS.primary} />
+                    <Text style={styles.statLabelMobile}>Views</Text>
+                  </View>
+                  <Text style={styles.statValueMobile}>{stats.profileViews || 0}</Text>
+                </View>
+              </>
+            ) : (
+              <>
+                <View style={styles.statItem}>
+                  <Users size={20} color={COLORS.primary} />
+                  <Text style={styles.statValue}>
+                    {stats.totalConnections || 0}
+                  </Text>
+                  <Text style={styles.statLabel}>
+                    Connections
+                  </Text>
+                </View>
+                <View style={styles.statDivider} />
+                <View style={styles.statItem}>
+                  <MessageSquare size={20} color={COLORS.primary} />
+                  <Text style={styles.statValue}>
+                    {stats.totalChats || 0}
+                  </Text>
+                  <Text style={styles.statLabel}>
+                    Chats
+                  </Text>
+                </View>
+                <View style={styles.statDivider} />
+                <View style={styles.statItem}>
+                  <TrendingUp size={20} color={COLORS.primary} />
+                  <Text style={styles.statValue}>
+                    {stats.profileViews || 0}
+                  </Text>
+                  <Text style={styles.statLabel}>
+                    Views
+                  </Text>
+                </View>
+              </>
+            )}
           </View>
         )}
 
@@ -461,20 +503,42 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.md,
     justifyContent: 'space-around',
   },
+  statsCardMobile: {
+    flexDirection: 'column',
+    gap: SPACING.md,
+    padding: SPACING.lg,
+  },
   statItem: {
     flex: 1,
+    minWidth: 0,
     alignItems: 'center',
     gap: SPACING.xs,
+    justifyContent: 'center',
+  },
+  statItemMobile: {
+    flex: 0,
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: SPACING.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  statItemMobileLast: {
+    borderBottomWidth: 0,
   },
   statValue: {
     fontSize: isSmallScreen ? FONT_SIZES.lg : FONT_SIZES.xl,
     fontFamily: FONT_FAMILY.displayBold,
     color: COLORS.text,
+    textAlign: 'center',
   },
   statLabel: {
     fontSize: FONT_SIZES.xs,
     color: COLORS.textSecondary,
     fontFamily: FONT_FAMILY.body,
+    textAlign: 'center',
   },
   statDivider: {
     width: 1,

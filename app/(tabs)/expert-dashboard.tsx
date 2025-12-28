@@ -35,9 +35,11 @@ import {
 } from 'lucide-react-native';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMentorshipRequests } from '@/hooks/useMentorshipRequests';
+import { useResponsive } from '@/hooks/useResponsive';
 
 export default function ExpertDashboard() {
   const { profile } = useAuth();
+  const { isMobile } = useResponsive();
   const [refreshing, setRefreshing] = useState(false);
   const { requests, fetchRequests, pendingRequests, upcomingSessions, pastSessions } = useMentorshipRequests();
 
@@ -83,7 +85,24 @@ export default function ExpertDashboard() {
               </Text>
             </View>
           </View>
-          <View style={styles.statsRow}>
+          <View style={[styles.statsRow, isMobile && styles.statsRowMobile]}>
+            {isMobile ? (
+              <>
+                <View style={[styles.statCard, styles.statCardMobile]}>
+                  <Text style={styles.statLabelMobile}>Active Sessions</Text>
+                  <Text style={styles.statValueMobile}>{stats.activeSessions}</Text>
+                </View>
+                <View style={[styles.statCard, styles.statCardMobile]}>
+                  <Text style={styles.statLabelMobile}>Total Mentees</Text>
+                  <Text style={styles.statValueMobile}>{stats.totalMentees}</Text>
+                </View>
+                <View style={[styles.statCard, styles.statCardMobile]}>
+                  <Text style={styles.statLabelMobile}>Avg Rating</Text>
+                  <Text style={styles.statValueMobile}>{stats.avgRating}</Text>
+                </View>
+              </>
+            ) : (
+              <>
             <View style={styles.statCard}>
               <Text style={styles.statValue}>{stats.activeSessions}</Text>
               <Text style={styles.statLabel}>Active Sessions</Text>
@@ -96,6 +115,8 @@ export default function ExpertDashboard() {
               <Text style={styles.statValue}>{stats.avgRating}</Text>
               <Text style={styles.statLabel}>Avg Rating</Text>
             </View>
+              </>
+            )}
           </View>
         </LinearGradient>
 
@@ -148,6 +169,7 @@ export default function ExpertDashboard() {
           </View>
         </View>
 
+        {!isMobile && (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Quick Actions</Text>
           <View style={styles.actionsGrid}>
@@ -185,7 +207,9 @@ export default function ExpertDashboard() {
             </TouchableOpacity>
           </View>
         </View>
+        )}
 
+        {!isMobile && (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Main Features</Text>
           <View style={styles.featuresGrid}>
@@ -239,6 +263,7 @@ export default function ExpertDashboard() {
             </TouchableOpacity>
           </View>
         </View>
+        )}
 
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
@@ -329,6 +354,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: SPACING.md,
   },
+  statsRowMobile: {
+    flexDirection: 'column',
+    gap: SPACING.sm,
+  },
   statCard: {
     flex: 1,
     backgroundColor: 'rgba(255,255,255,0.12)',
@@ -337,16 +366,40 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statCardMobile: {
+    flex: 0,
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.lg,
   },
   statValue: {
     fontFamily: FONT_FAMILY.displayMedium,
     fontSize: FONT_SIZES.xl,
     color: COLORS.background,
     marginBottom: SPACING.xs / 2,
+    textAlign: 'center',
+  },
+  statValueMobile: {
+    fontFamily: FONT_FAMILY.displayBold,
+    fontSize: FONT_SIZES.lg,
+    color: COLORS.background,
+    textAlign: 'right',
   },
   statLabel: {
     ...TYPOGRAPHY.caption,
     color: 'rgba(255,255,255,0.75)',
+    textAlign: 'center',
+  },
+  statLabelMobile: {
+    ...TYPOGRAPHY.body,
+    color: 'rgba(255,255,255,0.9)',
+    fontFamily: FONT_FAMILY.bodyMedium,
+    flex: 1,
   },
   section: {
     gap: SPACING.md,
@@ -466,6 +519,11 @@ const styles = StyleSheet.create({
   requestActions: {
     flexDirection: 'row',
     gap: SPACING.sm,
+  },
+  requestActionsMobile: {
+    flexDirection: 'column',
+    gap: SPACING.sm,
+    width: '100%',
   },
   declineButton: {
     paddingHorizontal: SPACING.md,

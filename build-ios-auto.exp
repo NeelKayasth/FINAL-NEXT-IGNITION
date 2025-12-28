@@ -1,0 +1,80 @@
+#!/usr/bin/expect -f
+
+set timeout 1800
+log_file /tmp/ios-build.log
+
+spawn eas build --platform ios --profile production
+
+expect {
+    "Do you want to log in to your Apple account?" {
+        send "yes\r"
+        exp_continue
+    }
+    "Apple ID:" {
+        send "nextignition01@gmail.com\r"
+        exp_continue
+    }
+    "Password" {
+        send "Nextignition@2025\r"
+        exp_continue
+    }
+    "password" {
+        send "Nextignition@2025\r"
+        exp_continue
+    }
+    "Apple account password" {
+        send "Nextignition@2025\r"
+        exp_continue
+    }
+    "iOS app only uses standard/exempt encryption?" {
+        send "yes\r"
+        exp_continue
+    }
+    "Generate a new Apple Distribution certificate?" {
+        send "yes\r"
+        exp_continue
+    }
+    "Generate a new Provisioning Profile?" {
+        send "yes\r"
+        exp_continue
+    }
+    "Build started" {
+        puts "\n✅ Build started successfully!"
+        exp_continue
+    }
+    "Build ID:" {
+        puts "\n✅ Build ID received!"
+        exp_continue
+    }
+    "https://expo.dev" {
+        puts "\n✅ Build URL received!"
+        exp_continue
+    }
+    "locked" {
+        puts "\n❌ Apple account is locked. Please unlock it first."
+        exit 1
+    }
+    "Authentication.*failed" {
+        puts "\n❌ Authentication failed"
+        exit 1
+    }
+    "error" {
+        puts "\n❌ Error occurred"
+        exp_continue
+    }
+    eof {
+        puts "\n✅ Process completed"
+    }
+}
+
+wait
+
+# Extract build URL from log
+set log_file [open /tmp/ios-build.log r]
+set content [read $log_file]
+close $log_file
+
+if {[regexp {https://expo\.dev/artifacts/[^\s]+} $content match]} {
+    puts "\n\n🎯 iOS Build URL: $match\n"
+}
+

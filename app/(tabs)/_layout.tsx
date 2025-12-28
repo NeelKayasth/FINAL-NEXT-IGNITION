@@ -156,8 +156,6 @@ export default function TabLayout() {
         options={{
           title: 'Funding',
           tabBarLabel: 'Funding',
-          // Show for founders and investors
-          href: (userRole === 'founder' || userRole === 'cofounder' || userRole === 'investor') ? '/funding' : null,
           tabBarIcon: ({ color, focused }) => (
             <View style={styles.iconContainer}>
               <BarChart3 

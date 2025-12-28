@@ -33,10 +33,12 @@ import {
 } from 'lucide-react-native';
 import { useAuth } from '@/contexts/AuthContext';
 import { useInvestorStats } from '@/hooks/useInvestorStats';
+import { useResponsive } from '@/hooks/useResponsive';
 
 export default function InvestorDashboard() {
   const { profile } = useAuth();
   const { stats, recentPitches, loading, error, refresh } = useInvestorStats();
+  const { isMobile } = useResponsive();
   const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = async () => {
@@ -65,19 +67,30 @@ export default function InvestorDashboard() {
               <TrendingUp size={28} color={COLORS.background} strokeWidth={2} />
             </View>
             <View style={styles.heroText}>
-              <Text style={styles.heroTitle}>Funding Portal</Text>
+              <Text style={styles.heroTitle}>
+                Funding Portal
+              </Text>
               <Text style={styles.heroSubtitle}>
                 Discover and connect with promising startups
               </Text>
             </View>
           </View>
-          <View style={styles.statsRow}>
-            {QUICK_STATS.map((stat) => (
+          <View style={[styles.statsRow, isMobile && styles.statsRowMobile]}>
+            {isMobile ? (
+              QUICK_STATS.map((stat) => (
+                <View key={stat.label} style={[styles.statCard, styles.statCardMobile]}>
+                  <Text style={styles.statLabelMobile}>{stat.label}</Text>
+                  <Text style={styles.statValueMobile}>{stat.value}</Text>
+                </View>
+              ))
+            ) : (
+              QUICK_STATS.map((stat) => (
               <View key={stat.label} style={styles.statCard}>
                 <Text style={styles.statValue}>{stat.value}</Text>
                 <Text style={styles.statLabel}>{stat.label}</Text>
               </View>
-            ))}
+              ))
+            )}
           </View>
         </LinearGradient>
 
@@ -206,11 +219,14 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: SPACING.lg,
+    paddingTop: SPACING.xl,
+    paddingBottom: SPACING.xxl,
     gap: SPACING.xl,
   },
   heroCard: {
     borderRadius: BORDER_RADIUS.xl,
     padding: SPACING.xl,
+    paddingTop: SPACING.xl + SPACING.md,
     ...SHADOWS.md,
     gap: SPACING.lg,
   },
@@ -218,6 +234,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.md,
+    marginTop: SPACING.sm,
   },
   heroIcon: {
     width: 64,
@@ -229,39 +246,71 @@ const styles = StyleSheet.create({
   },
   heroText: {
     flex: 1,
+    minWidth: 0,
   },
   heroTitle: {
     fontFamily: FONT_FAMILY.displayBold,
     fontSize: FONT_SIZES.xxl,
     color: COLORS.background,
     marginBottom: SPACING.xs / 2,
+    flexWrap: 'wrap',
   },
   heroSubtitle: {
     ...TYPOGRAPHY.body,
     color: 'rgba(255,255,255,0.85)',
+    flexWrap: 'wrap',
   },
   statsRow: {
     flexDirection: 'row',
     gap: SPACING.md,
   },
+  statsRowMobile: {
+    flexDirection: 'column',
+    gap: SPACING.sm,
+  },
   statCard: {
     flex: 1,
+    minWidth: 0,
     backgroundColor: 'rgba(255,255,255,0.12)',
     padding: SPACING.md,
     borderRadius: BORDER_RADIUS.md,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statCardMobile: {
+    flex: 0,
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.lg,
   },
   statValue: {
     fontFamily: FONT_FAMILY.displayMedium,
     fontSize: FONT_SIZES.xl,
     color: COLORS.background,
     marginBottom: SPACING.xs / 2,
+    textAlign: 'center',
+  },
+  statValueMobile: {
+    fontFamily: FONT_FAMILY.displayBold,
+    fontSize: FONT_SIZES.lg,
+    color: COLORS.background,
+    textAlign: 'right',
   },
   statLabel: {
     ...TYPOGRAPHY.caption,
     color: 'rgba(255,255,255,0.75)',
+    textAlign: 'center',
+  },
+  statLabelMobile: {
+    ...TYPOGRAPHY.body,
+    color: 'rgba(255,255,255,0.9)',
+    fontFamily: FONT_FAMILY.bodyMedium,
+    flex: 1,
   },
   searchSection: {
     gap: SPACING.md,

@@ -9,6 +9,7 @@ import {
   Image,
   Platform,
   Alert,
+  SafeAreaView,
 } from 'react-native';
 import {
   X,
@@ -32,6 +33,7 @@ import { useInvestorViews } from '@/hooks/useInvestorViews';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePitchMaterials } from '@/hooks/usePitchMaterials';
 import { useNotification } from '@/hooks/useNotification';
+import { useResponsive } from '@/hooks/useResponsive';
 import { router } from 'expo-router';
 import { Plus, Trash2, Upload, Video as VideoIcon } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
@@ -41,6 +43,7 @@ interface OpportunityDetailsModalProps {
   opportunity: FundingOpportunity | null;
   onClose: () => void;
   onExpressInterest?: (opportunity: FundingOpportunity) => void;
+  onEdit?: (opportunity: FundingOpportunity) => void;
 }
 
 export function OpportunityDetailsModal({
@@ -50,6 +53,7 @@ export function OpportunityDetailsModal({
   onExpressInterest,
   onEdit,
 }: OpportunityDetailsModalProps) {
+  const { isMobile } = useResponsive();
   const [activeTab, setActiveTab] = useState<'overview' | 'details' | 'documents'>('overview');
   const { trackView } = useInvestorViews();
   const { profile, user } = useAuth();
@@ -235,12 +239,16 @@ export function OpportunityDetailsModal({
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={styles.container}>
-        <View style={styles.header}>
+      <SafeAreaView style={styles.container}>
+        <View style={[styles.header, isMobile && styles.headerMobile]}>
           <TouchableOpacity onPress={onClose} style={styles.closeButton}>
             <X size={24} color={COLORS.text} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>{opportunity.company_name}</Text>
+          <View style={styles.headerTitleContainer}>
+            <Text style={[styles.headerTitle, isMobile && styles.headerTitleMobile]}>
+              {opportunity.company_name}
+            </Text>
+          </View>
           <View style={styles.placeholder} />
         </View>
 
@@ -276,7 +284,9 @@ export function OpportunityDetailsModal({
               )}
 
               <View style={styles.section}>
-                <Text style={styles.tagline}>{opportunity.tagline}</Text>
+                <Text style={[styles.tagline, isMobile && styles.taglineMobile]} numberOfLines={0}>
+                  {opportunity.tagline}
+                </Text>
                 <View style={styles.metaBadges}>
                   <View style={styles.metaBadge}>
                     <Text style={styles.metaBadgeText}>{getStageLabel()}</Text>
@@ -628,7 +638,7 @@ export function OpportunityDetailsModal({
           )}
         </ScrollView>
 
-          {opportunity.status === 'active' && isInvestor && (
+        {opportunity.status === 'active' && isInvestor && (
           <View style={styles.footer}>
             <Button 
               title="Express Interest" 
@@ -644,7 +654,7 @@ export function OpportunityDetailsModal({
             />
           </View>
         )}
-      </View>
+      </SafeAreaView>
     </Modal>
   );
 }
@@ -680,17 +690,40 @@ const styles = StyleSheet.create({
     padding: SPACING.lg,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
+    minHeight: 60,
+  },
+  headerMobile: {
+    flexWrap: 'wrap',
+    alignItems: 'flex-start',
+    paddingVertical: SPACING.md,
+    paddingTop: SPACING.sm,
+    minHeight: 'auto',
   },
   closeButton: {
     width: 40,
     height: 40,
     justifyContent: 'center',
     alignItems: 'center',
+    flexShrink: 0,
+  },
+  headerTitleContainer: {
+    flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
+    marginHorizontal: SPACING.sm,
+    paddingRight: SPACING.xs,
   },
   headerTitle: {
     fontSize: FONT_SIZES.lg,
     fontWeight: FONT_WEIGHTS.bold,
     color: COLORS.text,
+    flexWrap: 'wrap',
+  },
+  headerTitleMobile: {
+    fontSize: FONT_SIZES.md,
+    lineHeight: 22,
+    flexWrap: 'wrap',
+    width: '100%',
   },
   placeholder: {
     width: 40,
@@ -739,6 +772,12 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.bold,
     color: COLORS.text,
     marginBottom: SPACING.sm,
+    flexWrap: 'wrap',
+    flexShrink: 1,
+  },
+  taglineMobile: {
+    fontSize: FONT_SIZES.lg,
+    lineHeight: 24,
   },
   metaBadges: {
     flexDirection: 'row',
@@ -1060,10 +1099,6 @@ const styles = StyleSheet.create({
   },
   editButtonText: {
     ...TYPOGRAPHY.bodyStrong,
-    color: COLORS.primary,
-    fontFamily: FONT_WEIGHTS.bold,
-    fontSize: FONT_SIZES.sm,
-    ...TYPOGRAPHY.caption,
     color: COLORS.primary,
     fontFamily: FONT_WEIGHTS.bold,
     fontSize: FONT_SIZES.sm,

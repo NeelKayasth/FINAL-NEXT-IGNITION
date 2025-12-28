@@ -1,0 +1,34 @@
+#!/usr/bin/expect -f
+
+set timeout 300
+
+spawn eas build --platform android --profile production
+
+expect {
+    "Generate a new Android Keystore?" {
+        send "yes\r"
+        exp_continue
+    }
+    "Would you like to generate a new one?" {
+        send "yes\r"
+        exp_continue
+    }
+    "Build started" {
+        puts "\n✅ Build started successfully!"
+        exp_continue
+    }
+    "Build ID:" {
+        puts "\n✅ Build ID received!"
+        exp_continue
+    }
+    "error" {
+        puts "\n❌ Error occurred"
+        exit 1
+    }
+    eof {
+        puts "\n✅ Process completed"
+    }
+}
+
+wait
+

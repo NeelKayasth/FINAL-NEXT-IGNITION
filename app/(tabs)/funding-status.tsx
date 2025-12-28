@@ -36,12 +36,14 @@ import {
 import { useFundingStatus } from '@/hooks/useFundingStatus';
 import { getOrCreateDirectConversation } from '@/hooks/useChat';
 import { useAuth } from '@/contexts/AuthContext';
+import { useResponsive } from '@/hooks/useResponsive';
 import { Alert } from 'react-native';
 
 export default function FundingStatusScreen() {
   const [activeTab, setActiveTab] = useState<'status' | 'investors' | 'analytics'>('status');
   const { fundingRequests, interestedInvestors, loading, refresh } = useFundingStatus();
   const { user } = useAuth();
+  const { isMobile } = useResponsive();
   const [chatLoading, setChatLoading] = useState<Record<string, boolean>>({});
 
   // Refresh data when screen comes into focus
@@ -326,9 +328,9 @@ export default function FundingStatusScreen() {
                       <Text style={styles.investorLastContact}>
                         Expressed {getTimeAgo(interest.created_at)}
                       </Text>
-                      <View style={styles.investorActions}>
+                      <View style={[styles.investorActions, isMobile && styles.investorActionsMobile]}>
                         <TouchableOpacity
-                          style={[styles.messageButton, chatLoading[investorId] && styles.messageButtonLoading]}
+                          style={[styles.messageButton, chatLoading[investorId] && styles.messageButtonLoading, isMobile && styles.messageButtonMobile]}
                           onPress={() => handleChat(investorId, investorName)}
                           disabled={chatLoading[investorId]}>
                           <MessageSquare size={16} color={COLORS.primary} strokeWidth={2} />
@@ -337,7 +339,7 @@ export default function FundingStatusScreen() {
                           </Text>
                         </TouchableOpacity>
                         <TouchableOpacity
-                          style={styles.scheduleButton}
+                          style={[styles.scheduleButton, isMobile && styles.scheduleButtonMobile]}
                           onPress={() => router.push('/(tabs)/schedule-meeting')}>
                           <Calendar size={16} color={COLORS.primary} strokeWidth={2} />
                           <Text style={styles.scheduleButtonText}>Schedule</Text>
@@ -355,8 +357,8 @@ export default function FundingStatusScreen() {
         {activeTab === 'analytics' && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Funding Analytics</Text>
-            <View style={styles.analyticsGrid}>
-              <View style={styles.analyticsCard}>
+            <View style={[styles.analyticsGrid, isMobile && styles.analyticsGridMobile]}>
+              <View style={[styles.analyticsCard, isMobile && styles.analyticsCardMobile]}>
                 <Eye size={24} color={COLORS.primary} strokeWidth={2} />
                 <Text style={styles.analyticsValue}>
                   {fundingRequests.reduce((sum, r) => sum + r.investorsViewed, 0)}
@@ -588,14 +590,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: SPACING.sm,
   },
+  investorActionsMobile: {
+    flexDirection: 'column',
+    gap: SPACING.sm,
+    width: '100%',
+  },
   messageButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: SPACING.xs / 2,
     paddingHorizontal: SPACING.sm,
     paddingVertical: SPACING.xs,
     backgroundColor: COLORS.primaryLight,
     borderRadius: BORDER_RADIUS.md,
+  },
+  messageButtonMobile: {
+    width: '100%',
+    paddingVertical: SPACING.sm,
   },
   messageButtonLoading: {
     opacity: 0.6,
@@ -608,11 +620,16 @@ const styles = StyleSheet.create({
   scheduleButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: SPACING.xs / 2,
     paddingHorizontal: SPACING.sm,
     paddingVertical: SPACING.xs,
     backgroundColor: COLORS.primaryLight,
     borderRadius: BORDER_RADIUS.md,
+  },
+  scheduleButtonMobile: {
+    width: '100%',
+    paddingVertical: SPACING.sm,
   },
   scheduleButtonText: {
     ...TYPOGRAPHY.caption,
@@ -622,6 +639,10 @@ const styles = StyleSheet.create({
   analyticsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    gap: SPACING.md,
+  },
+  analyticsGridMobile: {
+    flexDirection: 'column',
     gap: SPACING.md,
   },
   analyticsCard: {
@@ -634,6 +655,9 @@ const styles = StyleSheet.create({
     ...SHADOWS.sm,
     alignItems: 'center',
     gap: SPACING.sm,
+  },
+  analyticsCardMobile: {
+    width: '100%',
   },
   analyticsValue: {
     fontFamily: FONT_FAMILY.displayBold,

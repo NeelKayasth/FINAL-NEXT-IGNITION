@@ -1,32 +1,48 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   SafeAreaView,
+  ScrollView,
   TouchableOpacity,
   TextInput,
-  FlatList,
   ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Search, Filter, Grid3x3, List, RefreshCw, BarChart3, Plus } from 'lucide-react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import {
+  BORDER_RADIUS,
+  COLORS,
+  FONT_FAMILY,
+  FONT_SIZES,
+  GRADIENTS,
+  SHADOWS,
+  SPACING,
+  TYPOGRAPHY,
+} from '@/constants/theme';
+import {
+  BarChart3,
+  Search,
+  Filter,
+  Grid3x3,
+  List,
+  Plus,
+} from 'lucide-react-native';
 import { useFundingOpportunities } from '@/hooks/useFunding';
 import { OpportunityCard } from '@/components/funding/OpportunityCard';
-import { OpportunityTable } from '@/components/funding/OpportunityTable';
-import { FilterModal } from '@/components/funding/FilterModal';
 import { OpportunityDetailsModal } from '@/components/funding/OpportunityDetailsModal';
 import { CreateFundingRequestModal } from '@/components/funding/CreateFundingRequestModal';
-import { ExpressInterestModal } from '@/components/funding/ExpressInterestModal';
-import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS, SHADOWS, FONT_FAMILY, TYPOGRAPHY, GRADIENTS } from '@/constants/theme';
-import { FundingOpportunity } from '@/types/funding';
 import { useAuth } from '@/contexts/AuthContext';
-import { useLocalSearchParams, router } from 'expo-router';
+import { useResponsive } from '@/hooks/useResponsive';
+import { FundingOpportunity } from '@/types/funding';
 
 type ViewMode = 'grid' | 'table';
 
 export default function FundingScreen() {
   const { profile, user } = useAuth();
+  const { isMobile } = useResponsive();
   const {
     opportunities,
     allOpportunities,
@@ -41,383 +57,187 @@ export default function FundingScreen() {
   const [filterModalVisible, setFilterModalVisible] = useState(false);
   const [createRequestModalVisible, setCreateRequestModalVisible] = useState(false);
   const [selectedOpportunity, setSelectedOpportunity] = useState<FundingOpportunity | null>(null);
-  const [showExpressInterestModal, setShowExpressInterestModal] = useState(false);
   const [expressInterestOpportunity, setExpressInterestOpportunity] = useState<FundingOpportunity | null>(null);
   const [editingRequestId, setEditingRequestId] = useState<string | null>(null);
-  const [pendingReopenId, setPendingReopenId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const params = useLocalSearchParams();
 
   const isInvestor = profile?.role === 'investor';
   const isFounder = profile?.role === 'founder' || profile?.role === 'cofounder';
 
-  // Watch for opportunity updates after edit and reopen modal
-  useEffect(() => {
-    if (pendingReopenId && (allOpportunities.length > 0 || opportunities.length > 0)) {
-      // Use a small delay to ensure refresh has completed
-      const timer = setTimeout(() => {
-        const updatedOpportunity = opportunities.find(o => o.id === pendingReopenId) || 
-                                   allOpportunities.find(o => o.id === pendingReopenId);
-        
-        if (updatedOpportunity) {
-          console.log('[Funding] Found updated opportunity, reopening details modal:', updatedOpportunity.id);
-          setSelectedOpportunity(updatedOpportunity);
-          setPendingReopenId(null);
-        } else {
-          console.log('[Funding] Updated opportunity not found yet, will retry...');
-        }
-      }, 300);
-      
-      return () => clearTimeout(timer);
-    }
-  }, [allOpportunities, opportunities, pendingReopenId]);
-
-  // Check if we need to open edit modal or create modal
-  useEffect(() => {
-    if (params.editRequestId && isFounder) {
-      const requestId = params.editRequestId as string;
-      // Find the opportunity
-      const opp = opportunities.find(o => o.id === requestId);
-      if (opp) {
-        setSelectedOpportunity(opp);
-        setCreateRequestModalVisible(true);
-        // Clear the param
-        router.setParams({ editRequestId: undefined });
-      }
-    } else if (params.openCreateModal === 'true' && isFounder) {
-      // Open create modal when returning from upload
-      // Use setTimeout to ensure navigation is complete
-      setTimeout(() => {
-        setCreateRequestModalVisible(true);
-        // Clear the param
-        router.setParams({ openCreateModal: undefined, requestId: undefined });
-      }, 200);
-    }
-  }, [params.editRequestId, params.openCreateModal, opportunities, isFounder]);
-
   const handleSearch = (text: string) => {
     setSearchQuery(text);
     updateFilters({ search: text });
   };
 
-  const activeFilterCount =
-    filters.industries.length +
-    filters.stages.length +
-    filters.statuses.length;
+  const activeFilterCount = 
+    (filters.industries?.length || 0) +
+    (filters.stages?.length || 0) +
+    (filters.statuses?.length || 0) +
+    (filters.minAmount > 0 ? 1 : 0) +
+    (filters.maxAmount < 20000000 ? 1 : 0) +
+    (filters.minValuation > 0 ? 1 : 0) +
+    (filters.maxValuation < 100000000 ? 1 : 0);
 
-  const totalRaised = allOpportunities.reduce(
-    (sum, opp) => sum + opp.raised_amount,
-    0
-  );
-
-  const activeDeals = allOpportunities.filter((opp) => opp.status === 'active').length;
-
-  const formatCurrency = (amount: number) => {
-    if (amount >= 1000000) {
-      return `$${(amount / 1000000).toFixed(1)}M`;
-    }
-    return `$${(amount / 1000).toFixed(0)}K`;
+  const handleOpportunityPress = (opportunity: FundingOpportunity) => {
+    setSelectedOpportunity(opportunity);
   };
 
-  // Role-specific subtitle
-  const getSubtitle = () => {
-    if (isFounder) {
-      return 'Track your funding requests';
-    } else if (isInvestor) {
-      return 'Discover investment opportunities';
-    }
-    return 'Funding Portal';
+  const handleExpressInterest = (opportunity: FundingOpportunity) => {
+    setExpressInterestOpportunity(opportunity);
   };
-
-  // Header component for FlatList
-  const renderHeader = () => (
-    <View style={styles.headerContent}>
-      <LinearGradient colors={GRADIENTS.primary} style={styles.heroCard}>
-        <View style={styles.heroHeader}>
-          <View style={styles.heroIcon}>
-            <BarChart3 size={24} color={COLORS.background} strokeWidth={2} />
-          </View>
-          <View style={styles.heroText}>
-            <Text style={styles.heroTitle}>Funding Portal</Text>
-            <Text style={styles.heroSubtitle}>{getSubtitle()}</Text>
-          </View>
-          <TouchableOpacity style={styles.refreshButton} onPress={refresh}>
-            <RefreshCw size={18} color={COLORS.background} strokeWidth={2} />
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.statsRow}>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>{allOpportunities.length}</Text>
-            <Text style={styles.statLabel}>
-              {isFounder ? 'Requests' : 'Total Deals'}
-            </Text>
-          </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>{activeDeals}</Text>
-            <Text style={styles.statLabel}>Active</Text>
-          </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>{formatCurrency(totalRaised)}</Text>
-            <Text style={styles.statLabel}>Total Raised</Text>
-          </View>
-        </View>
-      </LinearGradient>
-
-      {isFounder && (
-        <TouchableOpacity
-          style={styles.createRequestButton}
-          onPress={() => {
-            if (!user?.id) {
-              console.warn('User not authenticated, cannot create funding request');
-              return;
-            }
-            console.log('Create Funding Request button clicked');
-            setCreateRequestModalVisible(true);
-          }}
-          activeOpacity={0.7}>
-          <Plus size={20} color={COLORS.background} strokeWidth={2.5} />
-          <Text style={styles.createRequestButtonText}>Create Funding Request</Text>
-        </TouchableOpacity>
-      )}
-
-      <View style={styles.controls}>
-        <View style={styles.searchContainer}>
-          <Search size={20} color={COLORS.textSecondary} strokeWidth={2} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder={isFounder ? "Search your requests..." : "Search companies, industries..."}
-            placeholderTextColor={COLORS.textSecondary}
-            value={searchQuery}
-            onChangeText={handleSearch}
-          />
-        </View>
-
-        <View style={styles.actionButtons}>
-          {!isFounder && (
-            <TouchableOpacity
-              style={styles.filterButton}
-              onPress={() => setFilterModalVisible(true)}
-              activeOpacity={0.7}>
-              <Filter size={18} color={COLORS.primary} strokeWidth={2} />
-              {activeFilterCount > 0 && (
-                <View style={styles.filterBadge}>
-                  <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
-                </View>
-              )}
-            </TouchableOpacity>
-          )}
-
-          {!isFounder && (
-            <View style={styles.viewToggle}>
-              <TouchableOpacity
-                style={[styles.viewButton, viewMode === 'grid' && styles.viewButtonActive]}
-                onPress={() => setViewMode('grid')}
-                activeOpacity={0.7}>
-                <Grid3x3
-                  size={18}
-                  color={viewMode === 'grid' ? COLORS.background : COLORS.textSecondary}
-                  strokeWidth={2}
-                />
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.viewButton, viewMode === 'table' && styles.viewButtonActive]}
-                onPress={() => setViewMode('table')}
-                activeOpacity={0.7}>
-                <List
-                  size={18}
-                  color={viewMode === 'table' ? COLORS.background : COLORS.textSecondary}
-                  strokeWidth={2}
-                />
-              </TouchableOpacity>
-            </View>
-          )}
-        </View>
-      </View>
-
-      {activeFilterCount > 0 && (
-        <View style={styles.activeFilters}>
-          <Text style={styles.activeFiltersText}>
-            {activeFilterCount} filter{activeFilterCount > 1 ? 's' : ''} applied
-          </Text>
-          <TouchableOpacity onPress={resetFilters}>
-            <Text style={styles.clearFiltersText}>Clear All</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-    </View>
-  );
-
-  // Empty state component
-  const renderEmptyState = () => (
-    <View style={styles.emptyContainer}>
-      <Text style={styles.emptyTitle}>
-        {isFounder ? 'No funding requests yet' : isInvestor ? 'No opportunities found' : 'No data available'}
-      </Text>
-      <Text style={styles.emptyText}>
-        {isFounder
-          ? 'Create a funding request to start raising capital'
-          : isInvestor
-          ? 'Try adjusting your filters or search criteria'
-          : 'Please log in to view funding opportunities'}
-      </Text>
-      {isFounder && (
-        <TouchableOpacity
-          style={styles.createRequestButtonEmpty}
-          onPress={() => setCreateRequestModalVisible(true)}
-          activeOpacity={0.7}>
-          <Plus size={20} color={COLORS.background} strokeWidth={2.5} />
-          <Text style={styles.createRequestButtonText}>Create Your First Request</Text>
-        </TouchableOpacity>
-      )}
-      {activeFilterCount > 0 && (
-        <TouchableOpacity style={styles.resetButton} onPress={resetFilters}>
-          <Text style={styles.resetButtonText}>Reset Filters</Text>
-        </TouchableOpacity>
-      )}
-    </View>
-  );
 
   return (
     <SafeAreaView style={styles.container}>
-      {loading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={styles.loadingText}>Loading opportunities...</Text>
-        </View>
-      ) : opportunities.length === 0 ? (
-        <FlatList
-          data={[]}
-          renderItem={() => null}
-          ListHeaderComponent={renderHeader}
-          ListEmptyComponent={renderEmptyState}
-          contentContainerStyle={styles.emptyListContent}
-          showsVerticalScrollIndicator={false}
-        />
-      ) : viewMode === 'grid' || isFounder ? (
-        <FlatList
-          data={opportunities}
-          renderItem={({ item }) => (
-            <OpportunityCard
-              opportunity={item}
-              onPress={() => setSelectedOpportunity(item)}
-            />
-          )}
-          keyExtractor={(item) => item.id}
-          ListHeaderComponent={renderHeader}
-          contentContainerStyle={styles.gridContent}
-          showsVerticalScrollIndicator={false}
-        />
-      ) : (
-        <View style={styles.tableWrapper}>
-          {renderHeader()}
-          <View style={styles.tableContainer}>
-            <OpportunityTable
-              opportunities={opportunities}
-              onPress={(opportunity) => setSelectedOpportunity(opportunity)}
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={loading} onRefresh={refresh} tintColor={COLORS.primary} />
+        }>
+        <LinearGradient colors={GRADIENTS.primary} style={styles.heroCard}>
+          <View style={styles.heroHeader}>
+            <View style={styles.heroIcon}>
+              <BarChart3 size={28} color={COLORS.background} strokeWidth={2} />
+            </View>
+            <View style={styles.heroText}>
+              <Text style={styles.heroTitle}>Funding Portal</Text>
+              <Text style={styles.heroSubtitle}>
+                {isInvestor 
+                  ? 'Discover investment opportunities' 
+                  : 'Manage your funding requests'}
+              </Text>
+            </View>
+          </View>
+        </LinearGradient>
+
+        <View style={styles.searchSection}>
+          <View style={styles.searchContainer}>
+            <Search size={20} color={COLORS.textSecondary} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search opportunities..."
+              placeholderTextColor={COLORS.textSecondary}
+              value={searchQuery}
+              onChangeText={handleSearch}
             />
           </View>
+          <TouchableOpacity
+            style={[styles.filterButton, activeFilterCount > 0 && styles.filterButtonActive]}
+            onPress={() => setFilterModalVisible(true)}
+            activeOpacity={0.7}>
+            <Filter size={20} color={activeFilterCount > 0 ? COLORS.background : COLORS.textSecondary} />
+            {activeFilterCount > 0 && (
+              <View style={styles.filterBadge}>
+                <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
         </View>
+
+        <View style={styles.actionsBar}>
+          <View style={styles.viewModeToggle}>
+            <TouchableOpacity
+              style={[styles.viewModeButton, viewMode === 'grid' && styles.viewModeButtonActive]}
+              onPress={() => setViewMode('grid')}
+              activeOpacity={0.7}>
+              <Grid3x3 size={18} color={viewMode === 'grid' ? COLORS.primary : COLORS.textSecondary} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.viewModeButton, viewMode === 'table' && styles.viewModeButtonActive]}
+              onPress={() => setViewMode('table')}
+              activeOpacity={0.7}>
+              <List size={18} color={viewMode === 'table' ? COLORS.primary : COLORS.textSecondary} />
+            </TouchableOpacity>
+          </View>
+          {isFounder && (
+            <TouchableOpacity
+              style={styles.createButton}
+              onPress={() => setCreateRequestModalVisible(true)}
+              activeOpacity={0.7}>
+              <Plus size={18} color={COLORS.background} />
+              <Text style={styles.createButtonText}>Create Request</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {loading ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={COLORS.primary} />
+            <Text style={styles.loadingText}>Loading opportunities...</Text>
+          </View>
+        ) : opportunities.length === 0 ? (
+          <View style={styles.emptyState}>
+            <BarChart3 size={48} color={COLORS.textSecondary} />
+            <Text style={styles.emptyTitle}>
+              {searchQuery || activeFilterCount > 0 
+                ? 'No opportunities found' 
+                : 'No funding opportunities yet'}
+            </Text>
+            <Text style={styles.emptySubtitle}>
+              {searchQuery || activeFilterCount > 0
+                ? 'Try adjusting your search or filters'
+                : isFounder
+                ? 'Create a funding request to get started'
+                : 'Check back later for new opportunities'}
+            </Text>
+            {(searchQuery || activeFilterCount > 0) && (
+              <TouchableOpacity
+                style={styles.resetButton}
+                onPress={() => {
+                  setSearchQuery('');
+                  resetFilters();
+                }}
+                activeOpacity={0.7}>
+                <Text style={styles.resetButtonText}>Reset Filters</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        ) : (
+          <View style={viewMode === 'grid' ? styles.gridView : styles.tableView}>
+            {opportunities.map((opportunity) => (
+              <OpportunityCard
+                key={opportunity.id}
+                opportunity={opportunity}
+                onPress={() => handleOpportunityPress(opportunity)}
+              />
+            ))}
+          </View>
+        )}
+
+        {!loading && opportunities.length > 0 && (
+          <View style={styles.statsContainer}>
+            <Text style={styles.statsText}>
+              Showing {opportunities.length} of {allOpportunities.length} opportunities
+            </Text>
+          </View>
+        )}
+      </ScrollView>
+
+      {selectedOpportunity && (
+        <OpportunityDetailsModal
+          visible={!!selectedOpportunity}
+          opportunity={selectedOpportunity}
+          onClose={() => setSelectedOpportunity(null)}
+          onExpressInterest={handleExpressInterest}
+        />
       )}
 
-      <FilterModal
-        visible={filterModalVisible}
-        filters={filters}
-        onApply={updateFilters}
-        onReset={resetFilters}
-        onClose={() => setFilterModalVisible(false)}
-      />
-
-      <OpportunityDetailsModal
-        visible={selectedOpportunity !== null && !showExpressInterestModal}
-        opportunity={selectedOpportunity}
-        onClose={() => setSelectedOpportunity(null)}
-        onEdit={(opportunity) => {
-          // Store the opportunity ID for editing
-          setEditingRequestId(opportunity.id);
-          // Close the details modal
-          setSelectedOpportunity(null);
-          // Open the create/edit modal with the opportunity ID
-          setTimeout(() => {
-            setCreateRequestModalVisible(true);
-          }, 300);
-        }}
-        onExpressInterest={(opportunity) => {
-          console.log('[Funding] Opening Express Interest modal for:', opportunity.id);
-          console.log('[Funding] Current state before change:', {
-            selectedOpportunity: selectedOpportunity?.id,
-            showExpressInterestModal,
-            expressInterestOpportunity: expressInterestOpportunity?.id,
-          });
-          
-          // Set the opportunity first to preserve it
-          setExpressInterestOpportunity(opportunity);
-          
-          // Close the details modal first, then open express interest modal
-          setSelectedOpportunity(null);
-          
-          // Use setTimeout to ensure the first modal closes before opening the second
-          setTimeout(() => {
-            console.log('[Funding] Opening Express Interest modal after delay');
-            setShowExpressInterestModal(true);
-            console.log('[Funding] State after opening:', {
-              showExpressInterestModal: true,
-              expressInterestOpportunity: opportunity.id,
-            });
-          }, 300);
-        }}
-      />
-
-      <ExpressInterestModal
-        visible={showExpressInterestModal}
-        opportunity={expressInterestOpportunity}
-        onClose={() => {
-          console.log('[Funding] Closing Express Interest modal');
-          setShowExpressInterestModal(false);
-          setExpressInterestOpportunity(null);
-        }}
-        onSuccess={() => {
-          console.log('[Funding] Express Interest submitted successfully');
-          setShowExpressInterestModal(false);
-          setExpressInterestOpportunity(null);
-          // Refresh opportunities to show updated data
-          refresh();
-        }}
-      />
-
-      <CreateFundingRequestModal
-        visible={createRequestModalVisible}
-        onClose={() => {
-          setCreateRequestModalVisible(false);
-          setEditingRequestId(null);
-          // Clear params
-          router.setParams({ requestId: undefined, openCreateModal: undefined, editRequestId: undefined });
-        }}
-        onSuccess={async () => {
-          const wasEditing = !!editingRequestId;
-          const requestIdToReopen = editingRequestId;
-          
-          // Close the edit modal first
-          setCreateRequestModalVisible(false);
-          setEditingRequestId(null);
-          
-          // Refresh opportunities to get updated data
-          refresh();
-          
-          // If we were editing, set pending reopen ID to trigger useEffect
-          if (wasEditing && requestIdToReopen) {
-            setPendingReopenId(requestIdToReopen);
-          }
-          
-          // Clear params
-          router.setParams({ requestId: undefined, openCreateModal: undefined, editRequestId: undefined });
-        }}
-        editingRequestId={
-          editingRequestId || 
-          (params.requestId && params.requestId !== 'new' ? params.requestId as string : null) ||
-          (params.editRequestId ? params.editRequestId as string : null)
-        }
-      />
+      {isFounder && (
+        <CreateFundingRequestModal
+          visible={createRequestModalVisible}
+          onClose={() => {
+            setCreateRequestModalVisible(false);
+            setEditingRequestId(null);
+          }}
+          editingRequestId={editingRequestId}
+          onSuccess={() => {
+            refresh();
+            setCreateRequestModalVisible(false);
+            setEditingRequestId(null);
+          }}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -427,18 +247,15 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  headerContent: {
+  scrollContent: {
     padding: SPACING.lg,
+    paddingBottom: SPACING.xxl,
     gap: SPACING.lg,
-  },
-  emptyListContent: {
-    flexGrow: 1,
   },
   heroCard: {
     borderRadius: BORDER_RADIUS.xl,
     padding: SPACING.xl,
     ...SHADOWS.md,
-    gap: SPACING.lg,
   },
   heroHeader: {
     flexDirection: 'row',
@@ -446,9 +263,9 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
   },
   heroIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: BORDER_RADIUS.md,
+    width: 64,
+    height: 64,
+    borderRadius: BORDER_RADIUS.full,
     backgroundColor: 'rgba(255,255,255,0.2)',
     justifyContent: 'center',
     alignItems: 'center',
@@ -466,211 +283,145 @@ const styles = StyleSheet.create({
     ...TYPOGRAPHY.body,
     color: 'rgba(255,255,255,0.85)',
   },
-  refreshButton: {
-    width: 44,
-    height: 44,
-    borderRadius: BORDER_RADIUS.md,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  statsRow: {
+  searchSection: {
     flexDirection: 'row',
-    gap: SPACING.md,
-  },
-  statCard: {
-    flex: 1,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    padding: SPACING.md,
-    borderRadius: BORDER_RADIUS.md,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
-  },
-  statValue: {
-    fontFamily: FONT_FAMILY.displayMedium,
-    fontSize: FONT_SIZES.xl,
-    color: COLORS.background,
-    marginBottom: SPACING.xs / 2,
-  },
-  statLabel: {
-    ...TYPOGRAPHY.caption,
-    color: 'rgba(255,255,255,0.75)',
-  },
-  controls: {
-    gap: SPACING.md,
+    gap: SPACING.sm,
   },
   searchContainer: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.surface,
     borderRadius: BORDER_RADIUS.md,
     paddingHorizontal: SPACING.md,
-    height: 52,
-    gap: SPACING.sm,
+    paddingVertical: SPACING.sm,
     borderWidth: 1,
     borderColor: COLORS.border,
-    ...SHADOWS.xs,
+    gap: SPACING.sm,
   },
   searchInput: {
     flex: 1,
-    fontFamily: FONT_FAMILY.body,
-    fontSize: FONT_SIZES.md,
+    ...TYPOGRAPHY.body,
     color: COLORS.text,
   },
-  actionButtons: {
-    flexDirection: 'row',
-    gap: SPACING.md,
-  },
   filterButton: {
-    width: 52,
-    height: 52,
-    borderRadius: BORDER_RADIUS.md,
+    width: 48,
+    height: 48,
     backgroundColor: COLORS.surface,
+    borderRadius: BORDER_RADIUS.md,
     justifyContent: 'center',
     alignItems: 'center',
-    position: 'relative',
     borderWidth: 1,
     borderColor: COLORS.border,
-    ...SHADOWS.sm,
+    position: 'relative',
+  },
+  filterButtonActive: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
   },
   filterBadge: {
     position: 'absolute',
-    top: 6,
-    right: 6,
-    minWidth: 20,
-    height: 20,
-    borderRadius: BORDER_RADIUS.full,
+    top: 4,
+    right: 4,
     backgroundColor: COLORS.error,
+    borderRadius: BORDER_RADIUS.full,
+    minWidth: 18,
+    height: 18,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 6,
-    borderWidth: 2,
-    borderColor: COLORS.background,
+    paddingHorizontal: 4,
   },
   filterBadgeText: {
-    fontSize: 10,
-    fontFamily: FONT_FAMILY.bodyBold,
+    fontSize: FONT_SIZES.xs,
     color: COLORS.background,
+    fontFamily: FONT_FAMILY.bodyBold,
   },
-  viewToggle: {
-    flexDirection: 'row',
-    backgroundColor: COLORS.surface,
-    borderRadius: BORDER_RADIUS.md,
-    padding: 2,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    ...SHADOWS.xs,
-  },
-  viewButton: {
-    width: 48,
-    height: 48,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderRadius: BORDER_RADIUS.sm,
-  },
-  viewButtonActive: {
-    backgroundColor: COLORS.primary,
-  },
-  activeFilters: {
+  actionsBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: SPACING.md,
-    backgroundColor: COLORS.primaryLight,
+  },
+  viewModeToggle: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.surface,
     borderRadius: BORDER_RADIUS.md,
+    padding: 4,
     borderWidth: 1,
-    borderColor: COLORS.primary,
+    borderColor: COLORS.border,
+    gap: 4,
   },
-  activeFiltersText: {
-    ...TYPOGRAPHY.body,
-    fontFamily: FONT_FAMILY.bodyMedium,
-    color: COLORS.text,
+  viewModeButton: {
+    padding: SPACING.sm,
+    borderRadius: BORDER_RADIUS.sm,
   },
-  clearFiltersText: {
+  viewModeButtonActive: {
+    backgroundColor: COLORS.primaryLight,
+  },
+  createButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    borderRadius: BORDER_RADIUS.md,
+  },
+  createButtonText: {
     ...TYPOGRAPHY.bodyStrong,
-    color: COLORS.primary,
+    color: COLORS.background,
+    fontFamily: FONT_FAMILY.bodyBold,
+  },
+  gridView: {
+    gap: SPACING.md,
+  },
+  tableView: {
+    gap: SPACING.sm,
   },
   loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
+    padding: SPACING.xl * 2,
     alignItems: 'center',
-    padding: SPACING.xl,
+    gap: SPACING.md,
   },
   loadingText: {
     ...TYPOGRAPHY.body,
     color: COLORS.textSecondary,
-    marginTop: SPACING.md,
   },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
+  emptyState: {
+    padding: SPACING.xl * 2,
     alignItems: 'center',
-    padding: SPACING.xl,
+    gap: SPACING.md,
   },
   emptyTitle: {
     ...TYPOGRAPHY.title,
     fontFamily: FONT_FAMILY.displayMedium,
     color: COLORS.text,
-    marginBottom: SPACING.sm,
+    textAlign: 'center',
   },
-  emptyText: {
+  emptySubtitle: {
     ...TYPOGRAPHY.body,
     color: COLORS.textSecondary,
     textAlign: 'center',
-    marginBottom: SPACING.lg,
   },
   resetButton: {
+    marginTop: SPACING.md,
     paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
-    backgroundColor: COLORS.primary,
+    paddingVertical: SPACING.sm,
+    backgroundColor: COLORS.primaryLight,
     borderRadius: BORDER_RADIUS.md,
-    ...SHADOWS.sm,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
   },
   resetButtonText: {
-    fontFamily: FONT_FAMILY.bodyBold,
-    fontSize: FONT_SIZES.md,
-    color: COLORS.background,
-  },
-  gridContent: {
-    padding: SPACING.lg,
-    paddingTop: 0,
-  },
-  tableWrapper: {
-    flex: 1,
-  },
-  tableContainer: {
-    flex: 1,
-    padding: SPACING.lg,
-    paddingTop: 0,
-  },
-  createRequestButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.sm,
-    backgroundColor: COLORS.primary,
-    paddingVertical: SPACING.md,
-    paddingHorizontal: SPACING.lg,
-    borderRadius: BORDER_RADIUS.md,
-    ...SHADOWS.sm,
-  },
-  createRequestButtonText: {
     ...TYPOGRAPHY.bodyStrong,
+    color: COLORS.primary,
     fontFamily: FONT_FAMILY.bodyBold,
-    color: COLORS.background,
-    fontSize: FONT_SIZES.md,
   },
-  createRequestButtonEmpty: {
-    flexDirection: 'row',
+  statsContainer: {
+    paddingTop: SPACING.md,
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.sm,
-    backgroundColor: COLORS.primary,
-    paddingVertical: SPACING.md,
-    paddingHorizontal: SPACING.lg,
-    borderRadius: BORDER_RADIUS.md,
-    ...SHADOWS.sm,
-    marginTop: SPACING.md,
+  },
+  statsText: {
+    ...TYPOGRAPHY.caption,
+    color: COLORS.textSecondary,
   },
 });
